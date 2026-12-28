@@ -1,0 +1,50 @@
+name: Flutter checks and web build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.4'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+
+      - name: Compile preview
+        if: github.event_name == 'pull_request' || vars.SUPABASE_URL == '' || vars.SUPABASE_PUBLISHABLE_KEY == ''
+        run: flutter build web --release --no-pub --dart-define=DEMO_MODE=true
+
+      - name: Compile connected release
+        if: github.event_name != 'pull_request' && vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != ''
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          case "$SUPABASE_URL" in https://*) ;; *) exit 1 ;; esac
+          case "$SUPABASE_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) exit 1 ;; esac
+          flutter build web --release --no-pub \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Save connected release artifact
+        if: github.event_name != 'pull_request' && vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: medical-business-leads-web
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 7
