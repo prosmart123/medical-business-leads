@@ -2,6 +2,8 @@ import 'package:country_picker/country_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../data/ocr/card_details.dart';
+import '../../data/ocr/card_reader.dart';
 import '../../domain/entities/visitor.dart';
 import 'country_selector.dart';
 import 'visiting_card_picker.dart';
@@ -38,6 +40,66 @@ class _VisitorFormState extends State<VisitorForm> {
   bool _saving = false;
   bool _picking = false;
   bool _submitted = false;
+  bool _scanning = false;
+  int _scanVersion = 0;
+  String? _scanMessage;
+  final _automaticValues = <TextEditingController, String>{};
+  String? _automaticCountry;
+
+  Future<void> _cardChanged(VisitingCard? card) async {
+    _card = card;
+    if (widget.visitor != null) return;
+    final version = ++_scanVersion;
+    final bytes = card?.bytes;
+    setState(() {
+      for (final entry in _automaticValues.entries) {
+        if (entry.key.text == entry.value) entry.key.clear();
+      }
+      _automaticValues.clear();
+      if (_country?.countryCode == _automaticCountry) _country = null;
+      _automaticCountry = null;
+      _scanning = bytes != null;
+      _scanMessage = null;
+    });
+    if (bytes == null) return;
+    try {
+      final details = CardDetails.parse(await readCardText(bytes));
+      if (!mounted || version != _scanVersion) return;
+      setState(() {
+        final values = {
+          _name: details.name,
+          _organization: details.organization,
+          _designation: details.designation,
+          _mobile: details.mobile,
+          _email: details.email,
+        };
+        for (final entry in values.entries) {
+          final controller = entry.key;
+          if (controller.text.trim().isEmpty) {
+            controller.text = entry.value;
+            _automaticValues[controller] = entry.value;
+          }
+        }
+        if (_country == null) {
+          _country = details.country;
+          _automaticCountry = details.country?.countryCode;
+        }
+        _scanMessage = details.isEmpty
+            ? 'No details recognized. Enter visitor information manually.'
+            : 'Scan complete. Review the details and fill any missing fields.';
+      });
+    } catch (_) {
+      if (!mounted || version != _scanVersion) return;
+      setState(
+        () => _scanMessage =
+            'Could not scan this card. Try another photo or enter details manually.',
+      );
+    } finally {
+      if (mounted && version == _scanVersion) {
+        setState(() => _scanning = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -70,7 +132,7 @@ class _VisitorFormState extends State<VisitorForm> {
   }
 
   Future<void> _save() async {
-    if (_saving || _picking) return;
+    if (_saving || _picking || _scanning) return;
     FocusScope.of(context).unfocus();
     setState(() => _submitted = true);
     if (!_form.currentState!.validate()) return;
@@ -173,8 +235,12 @@ class _VisitorFormState extends State<VisitorForm> {
         autofillHint: AutofillHints.email,
       ),
       CountrySelector(
+        key: ValueKey(_country?.countryCode),
         country: _country,
-        onChanged: (country) => _country = country,
+        onChanged: (country) => setState(() {
+          _country = country;
+          _automaticCountry = null;
+        }),
       ),
       DropdownButtonFormField<LeadPriority>(
         isExpanded: true,
@@ -224,9 +290,45 @@ class _VisitorFormState extends State<VisitorForm> {
     );
     final card = VisitingCardPicker(
       initialCard: widget.visitor?.card,
-      enabled: !_saving,
-      onChanged: (card) => _card = card,
+      enabled: !_saving && !_scanning,
+      onChanged: _cardChanged,
       onBusyChanged: (busy) => setState(() => _picking = busy),
+    );
+    final scanPanel = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Scan a visiting card',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Take a photo or upload a clear card image to fill visitor details automatically.',
+        ),
+        const SizedBox(height: 12),
+        card,
+        if (_scanning) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+          const Text('Reading visiting card…'),
+        ],
+        if (_scanMessage != null) ...[
+          const SizedBox(height: 12),
+          Text(_scanMessage!),
+        ],
+      ],
+    );
+    final review = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Review visitor details',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 12),
+        information,
+      ],
     );
     return Form(
       key: _form,
@@ -236,7 +338,20 @@ class _VisitorFormState extends State<VisitorForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (tabletOrDesktop)
+          if (widget.visitor == null && tabletOrDesktop)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 5, child: scanPanel),
+                const SizedBox(width: 24),
+                Expanded(flex: 6, child: review),
+              ],
+            )
+          else if (widget.visitor == null) ...[
+            scanPanel,
+            const SizedBox(height: 24),
+            review,
+          ] else if (tabletOrDesktop)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -256,7 +371,7 @@ class _VisitorFormState extends State<VisitorForm> {
             child: SizedBox(
               width: tabletOrDesktop ? 240 : double.infinity,
               child: FilledButton.icon(
-                onPressed: _saving || _picking ? null : _save,
+                onPressed: _saving || _picking || _scanning ? null : _save,
                 icon: _saving
                     ? const SizedBox.square(
                         dimension: 18,
