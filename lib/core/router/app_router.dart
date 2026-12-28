@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
+import '../../features/dashboard/presentation/screens/home_screen.dart';
+import '../../features/dashboard/presentation/screens/export_screen.dart';
+import '../../features/dashboard/presentation/screens/settings_screen.dart';
 import '../../features/visitors/presentation/screens/add_visitor_screen.dart';
 import '../../features/visitors/presentation/screens/visitor_details_screen.dart';
 import '../../features/visitors/presentation/screens/visitor_history_screen.dart';
@@ -19,6 +22,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/add',
                 builder: (context, state) => const AddVisitorScreen(),
               ),
             ],
@@ -44,6 +55,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                 ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/export',
+                builder: (context, state) => const ExportScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsScreen(),
               ),
             ],
           ),

@@ -9,6 +9,8 @@ abstract interface class VisitorRepository {
   Future<void> save(Visitor visitor, {Visitor? previous});
   Future<void> delete(Visitor visitor);
   Future<Uint8List> downloadCard(String path);
+  Future<String> getExhibitionName();
+  Future<void> saveExhibitionName(String name);
 }
 
 class VisitorChangedException implements Exception {
@@ -17,6 +19,15 @@ class VisitorChangedException implements Exception {
 
 class DemoVisitorRepository implements VisitorRepository {
   final _visitors = demoVisitors();
+  String _exhibitionName = 'WHX Dubai 2027';
+
+  @override
+  Future<String> getExhibitionName() async => _exhibitionName;
+
+  @override
+  Future<void> saveExhibitionName(String name) async {
+    _exhibitionName = name;
+  }
 
   @override
   Future<List<Visitor>> list() async => List.unmodifiable(_visitors);

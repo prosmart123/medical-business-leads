@@ -12,9 +12,29 @@ class SupabaseVisitorRepository implements VisitorRepository {
   final String _employeeId;
 
   static const _columns =
-      'id,name,organization,designation,mobile,email,country,created_at,updated_at,created_by,visiting_card_path';
+      'id,name,organization,designation,mobile,email,country,created_at,updated_at,created_by,visiting_card_path,lead_priority,follow_up_status';
 
   StorageFileApi get _cards => _client.storage.from('visiting-cards');
+
+  @override
+  Future<String> getExhibitionName() async {
+    final row = await _client
+        .from('exhibition_settings')
+        .select('name')
+        .eq('id', 1)
+        .single();
+    return row['name'] as String;
+  }
+
+  @override
+  Future<void> saveExhibitionName(String name) async {
+    await _client
+        .from('exhibition_settings')
+        .update({'name': name})
+        .eq('id', 1)
+        .select('id')
+        .single();
+  }
 
   @override
   Future<List<Visitor>> list() async {
@@ -59,6 +79,8 @@ class SupabaseVisitorRepository implements VisitorRepository {
       'email': visitor.email,
       'country': visitor.countryCode,
       'visiting_card_path': path,
+      'lead_priority': visitor.priority.name,
+      'follow_up_status': visitor.followUp.name,
     };
     try {
       if (bytes != null) {
@@ -202,6 +224,8 @@ class SupabaseVisitorRepository implements VisitorRepository {
       saved.mobile == input.mobile &&
       saved.email == input.email &&
       saved.countryCode == input.countryCode &&
+      saved.priority == input.priority &&
+      saved.followUp == input.followUp &&
       saved.card.storagePath == path;
 
   Visitor _fromRow(Map<String, dynamic> row) => Visitor(
@@ -215,6 +239,12 @@ class SupabaseVisitorRepository implements VisitorRepository {
     createdAt: DateTime.parse(row['created_at'] as String),
     updatedAt: row['updated_at'] as String,
     createdBy: row['created_by'] as String,
+    priority: LeadPriority.values.byName(
+      row['lead_priority'] as String? ?? 'normal',
+    ),
+    followUp: FollowUpStatus.values.byName(
+      row['follow_up_status'] as String? ?? 'none',
+    ),
     card: VisitingCard.stored(row['visiting_card_path'] as String),
   );
 }

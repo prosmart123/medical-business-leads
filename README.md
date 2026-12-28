@@ -65,6 +65,10 @@ The form owns its controllers and draft. Its Add and Edit callers handle submiss
 
 ## Set up shared Supabase data
 
+The exhibition dashboard uses the additional [dashboard migration](supabase/migrations/20261228000100_exhibition_dashboard.sql). Run it once if setting up a new project after the initial migration. It adds priority and follow-up status to existing visitors and an administrator-editable exhibition name.
+
+The Home dashboard shows shared visitor totals, Dubai-time daily registrations, high-priority leads, and pending follow-ups. The Leads screen supports these filters alongside search and country filters. Export downloads contact details and lead status as CSV. Settings allows administrators to update the shared exhibition name.
+
 Run the [complete migration](supabase/migrations/20261215000100_employee_visitors.sql) once in a fresh project. It creates the shared visitor table, employee role allowlist, private card bucket, and access policies in one transaction. It creates no sample records or employee accounts.
 
 ### Run and verify the migration

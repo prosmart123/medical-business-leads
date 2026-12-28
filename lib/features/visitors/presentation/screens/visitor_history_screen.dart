@@ -69,6 +69,7 @@ class _VisitorHistoryScreenState extends ConsumerState<VisitorHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final history = ref.watch(visitorsProvider);
+    final leadFilter = ref.watch(leadFilterProvider);
     return history.when(
       loading: () => const Center(
         child: CircularProgressIndicator(semanticsLabel: 'Loading visitors'),
@@ -88,7 +89,16 @@ class _VisitorHistoryScreenState extends ConsumerState<VisitorHistoryScreen> {
         ),
       ),
       data: (visitors) {
-        final matches = visitors.where(_matches).toList();
+        final now = DateTime.now();
+        final matches = visitors.where((visitor) {
+          final matchesLead = switch (leadFilter) {
+            LeadFilter.all => true,
+            LeadFilter.today => registeredToday(visitor, now),
+            LeadFilter.highPriority => visitor.priority == LeadPriority.high,
+            LeadFilter.followUp => visitor.followUp == FollowUpStatus.pending,
+          };
+          return matchesLead && _matches(visitor);
+        }).toList();
         return CustomScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           slivers: [
@@ -112,6 +122,26 @@ class _VisitorHistoryScreenState extends ConsumerState<VisitorHistoryScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (filter, label) in const [
+                      (LeadFilter.all, 'All leads'),
+                      (LeadFilter.today, 'Today'),
+                      (LeadFilter.highPriority, 'High priority'),
+                      (LeadFilter.followUp, 'Follow-ups pending'),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: leadFilter == filter,
+                        onSelected: (_) => ref
+                            .read(leadFilterProvider.notifier)
+                            .select(filter),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
@@ -186,16 +216,21 @@ class _VisitorHistoryScreenState extends ConsumerState<VisitorHistoryScreen> {
                       ),
                       if (visitors.isEmpty)
                         TextButton(
-                          onPressed: () => context.go('/'),
+                          onPressed: () => context.go('/add'),
                           child: const Text('Add a visitor'),
                         )
                       else
                         TextButton(
-                          onPressed: () => setState(() {
-                            _search.clear();
-                            _country = null;
-                            _dates = null;
-                          }),
+                          onPressed: () {
+                            ref
+                                .read(leadFilterProvider.notifier)
+                                .select(LeadFilter.all);
+                            setState(() {
+                              _search.clear();
+                              _country = null;
+                              _dates = null;
+                            });
+                          },
                           child: const Text('Clear search and filters'),
                         ),
                     ],

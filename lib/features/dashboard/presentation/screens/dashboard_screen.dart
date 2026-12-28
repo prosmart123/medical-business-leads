@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_layout.dart';
 import '../../../authentication/sign_out_provider.dart';
 
@@ -32,6 +31,29 @@ class DashboardScreen extends StatelessWidget {
           ],
         ),
       ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: shell.currentIndex <= 1 ? 0 : shell.currentIndex - 1,
+        onDestinationSelected: (index) =>
+            shell.goBranch(index == 0 ? 0 : index + 1),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            label: 'Leads',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.download_outlined),
+            label: 'Export',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            label: 'Settings',
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Center(
@@ -44,49 +66,7 @@ class DashboardScreen extends StatelessWidget {
                 gutter,
                 0,
               ),
-              child: Column(
-                children: [
-                  DecoratedBox(
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE9F0F8),
-                      borderRadius: AppTheme.radius,
-                    ),
-                    child: Row(
-                      children: [
-                        _tab(0, 'Add Visitor', Icons.person_add_alt_1_outlined),
-                        _tab(1, 'History', Icons.history),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(child: shell),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tab(int index, String label, IconData icon) {
-    final selected = index == shell.currentIndex;
-    return Expanded(
-      child: Semantics(
-        selected: selected,
-        child: TextButton.icon(
-          onPressed: () => shell.goBranch(index),
-          icon: Icon(icon, size: 21),
-          label: Text(label),
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 50),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            backgroundColor: selected ? AppTheme.blue : Colors.transparent,
-            foregroundColor: selected ? Colors.white : AppTheme.ink,
-            shape: const RoundedRectangleBorder(borderRadius: AppTheme.radius),
-            textStyle: const TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
+              child: shell,
             ),
           ),
         ),

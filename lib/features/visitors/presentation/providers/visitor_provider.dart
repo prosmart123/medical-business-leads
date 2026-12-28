@@ -27,6 +27,32 @@ final visitorsProvider = FutureProvider<List<Visitor>>(
   (ref) => ref.watch(visitorRepositoryProvider).list(),
 );
 
+final exhibitionNameProvider = FutureProvider<String>(
+  (ref) => ref.watch(visitorRepositoryProvider).getExhibitionName(),
+);
+
+enum LeadFilter { all, today, highPriority, followUp }
+
+final leadFilterProvider = NotifierProvider<LeadFilterNotifier, LeadFilter>(
+  LeadFilterNotifier.new,
+);
+
+class LeadFilterNotifier extends Notifier<LeadFilter> {
+  @override
+  LeadFilter build() => LeadFilter.all;
+  void select(LeadFilter filter) => state = filter;
+}
+
+bool registeredToday(Visitor visitor, DateTime now) {
+  DateTime dubaiTime(DateTime value) =>
+      value.toUtc().add(const Duration(hours: 4));
+  final registered = dubaiTime(visitor.createdAt);
+  final today = dubaiTime(now);
+  return registered.year == today.year &&
+      registered.month == today.month &&
+      registered.day == today.day;
+}
+
 final visitorProvider = FutureProvider.autoDispose.family<Visitor?, String>(
   (ref, id) => ref.watch(visitorRepositoryProvider).find(id),
 );

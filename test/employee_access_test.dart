@@ -118,6 +118,7 @@ void main() {
             '/rest/v1/rpc/is_employee' => authorized,
             '/rest/v1/rpc/is_visitor_admin' => false,
             '/rest/v1/visitors' => <Object>[],
+            '/rest/v1/exhibition_settings' => {'name': 'WHX Dubai 2027'},
             '/auth/v1/logout' => null,
             _ => throw StateError('Unexpected request to ${request.url.path}'),
           };
@@ -135,7 +136,7 @@ void main() {
       await tester.pumpWidget(EmployeeApp(client: client));
       await tester.pumpAndSettle();
       expect(find.text('Employee Sign In'), findsOneWidget);
-      expect(find.text('History'), findsNothing);
+      expect(find.text('Leads'), findsNothing);
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Email Address'),
         'employee@example.test',
@@ -154,7 +155,7 @@ void main() {
             'Visible text: ${tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).toList()}',
       );
       if (authorized) {
-        await tester.tap(find.text('History'));
+        await tester.tap(find.text('Leads'));
         await tester.pumpAndSettle();
         expect(find.text('No visitors registered yet.'), findsOneWidget);
         final reads = calls.where((path) => path == '/rest/v1/visitors').length;
@@ -175,7 +176,7 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(find.text('Employee Sign In'), findsOneWidget);
-      expect(find.text('History'), findsNothing);
+      expect(find.text('Leads'), findsNothing);
       expect(
         calls,
         containsAllInOrder([

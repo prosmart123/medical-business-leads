@@ -32,6 +32,9 @@ class _VisitorFormState extends State<VisitorForm> {
       ? null
       : Country.parse(widget.visitor!.countryCode);
   late VisitingCard? _card = widget.visitor?.card;
+  late LeadPriority _priority = widget.visitor?.priority ?? LeadPriority.normal;
+  late FollowUpStatus _followUp =
+      widget.visitor?.followUp ?? FollowUpStatus.none;
   bool _saving = false;
   bool _picking = false;
   bool _submitted = false;
@@ -86,6 +89,10 @@ class _VisitorFormState extends State<VisitorForm> {
           email: _email.text.trim(),
           countryCode: _country!.countryCode,
           createdAt: previous?.createdAt ?? DateTime.now(),
+          createdBy: previous?.createdBy,
+          updatedAt: previous?.updatedAt,
+          priority: _priority,
+          followUp: _followUp,
           card: _card!,
         ),
       );
@@ -168,6 +175,40 @@ class _VisitorFormState extends State<VisitorForm> {
       CountrySelector(
         country: _country,
         onChanged: (country) => _country = country,
+      ),
+      DropdownButtonFormField<LeadPriority>(
+        isExpanded: true,
+        initialValue: _priority,
+        decoration: const InputDecoration(
+          labelText: 'Lead priority',
+          prefixIcon: Icon(Icons.flag_outlined),
+        ),
+        items: LeadPriority.values
+            .map(
+              (value) =>
+                  DropdownMenuItem(value: value, child: Text(value.label)),
+            )
+            .toList(),
+        onChanged: _saving
+            ? null
+            : (value) => setState(() => _priority = value!),
+      ),
+      DropdownButtonFormField<FollowUpStatus>(
+        isExpanded: true,
+        initialValue: _followUp,
+        decoration: const InputDecoration(
+          labelText: 'Follow-up status',
+          prefixIcon: Icon(Icons.schedule_outlined),
+        ),
+        items: FollowUpStatus.values
+            .map(
+              (value) =>
+                  DropdownMenuItem(value: value, child: Text(value.label)),
+            )
+            .toList(),
+        onChanged: _saving
+            ? null
+            : (value) => setState(() => _followUp = value!),
       ),
     ];
     final information = AutofillGroup(

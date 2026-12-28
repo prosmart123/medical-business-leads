@@ -3,11 +3,33 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medical_business_leads/app.dart';
 import 'package:medical_business_leads/core/router/app_router.dart';
+import 'package:medical_business_leads/features/dashboard/data/visitor_csv.dart';
 import 'package:medical_business_leads/features/visitors/data/demo_visitors.dart';
 import 'package:medical_business_leads/features/visitors/domain/entities/visitor.dart';
 import 'package:medical_business_leads/features/visitors/presentation/providers/visitor_provider.dart';
 
 void main() {
+  test('CSV escapes spreadsheet formulas and exports lead status', () {
+    final sample = demoVisitors().first;
+    final visitor = Visitor(
+      id: sample.id,
+      name: '=FORMULA()',
+      organization: 'A, Inc.',
+      designation: sample.designation,
+      mobile: '+91 98765 43210',
+      email: sample.email,
+      countryCode: sample.countryCode,
+      createdAt: sample.createdAt,
+      card: sample.card,
+      priority: LeadPriority.high,
+      followUp: FollowUpStatus.pending,
+    );
+    final csv = visitorCsv([visitor]);
+    expect(csv, contains('"\'=FORMULA()"'));
+    expect(csv, contains('"A, Inc."'));
+    expect(csv, contains('"High","Pending"'));
+  });
+
   for (final ownsRecord in [true, false]) {
     testWidgets('Employee edit permission, owns record = $ownsRecord', (
       tester,
@@ -71,14 +93,38 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('Dashboard filters and exhibition settings work', (tester) async {
+    await openApp(tester, const Size(1000, 900));
+    expect(find.text('WHX Dubai 2027'), findsOneWidget);
+    expect(find.text('Total visitors'), findsOneWidget);
+    await tester.tap(find.text('High-priority leads'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching visitors.'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Hydralite Exhibition');
+    await tester.tap(find.text('Save settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hydralite Exhibition'), findsOneWidget);
+    await tester.tap(find.text('Export'));
+    await tester.pumpAndSettle();
+    expect(find.text('Download CSV'), findsOneWidget);
+  });
+
   for (final width in [320.0, 600.0, 820.0, 1024.0, 1440.0]) {
     testWidgets('Three screens fit at ${width.toInt()} px', (tester) async {
       await openApp(tester, Size(width, 840));
+      expect(find.text('WHX Dubai 2027'), findsOneWidget);
+      await tester.ensureVisible(find.text('Add New Visitor'));
+      await tester.tap(find.text('Add New Visitor'));
+      await tester.pumpAndSettle();
       expect(
         find.text('Capture visitor details and visiting card'),
         findsOneWidget,
       );
-      await tester.tap(find.text('History'));
+      await tester.tap(find.text('Leads'));
       await tester.pumpAndSettle();
       expect(find.text('Total Leads: 5'), findsOneWidget);
       await tester.tap(find.text('Dr. Rajesh Kumar'));
@@ -91,7 +137,7 @@ void main() {
 
   testWidgets('Country and registration date filters combine', (tester) async {
     await openApp(tester, const Size(1000, 900));
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Leads'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Filter visitors'));
     await tester.pumpAndSettle();
@@ -124,7 +170,7 @@ void main() {
 
   testWidgets('Search, full-screen preview, edit and delete', (tester) async {
     await openApp(tester, const Size(1000, 900));
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Leads'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '9876543210');
     await tester.pumpAndSettle();
@@ -144,6 +190,7 @@ void main() {
       find.byType(TextFormField).first,
       'Dr. Rajesh Kumar Jr.',
     );
+    await tester.ensureVisible(find.text('Save Changes'));
     await tester.tap(find.text('Save Changes'));
     await tester.pumpAndSettle();
     expect(find.text('Dr. Rajesh Kumar Jr.'), findsOneWidget);
@@ -162,15 +209,20 @@ void main() {
 
   testWidgets('Required fields and draft survive a tab change', (tester) async {
     await openApp(tester, const Size(1000, 900));
+    await tester.tap(find.text('Add New Visitor'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save Visitor'));
     await tester.tap(find.text('Save Visitor'));
     await tester.pumpAndSettle();
     expect(find.text('This field is required.'), findsNWidgets(2));
     expect(find.text('Select a country.'), findsOneWidget);
     expect(find.text('Add a visiting card image.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, 'Visitor draft');
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Leads'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add Visitor').first);
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add New Visitor'));
     await tester.pumpAndSettle();
     expect(find.text('Visitor draft'), findsOneWidget);
   });

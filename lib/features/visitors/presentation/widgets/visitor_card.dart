@@ -84,6 +84,10 @@ class VisitorCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         _line(Icons.domain_outlined, visitor.organization),
+                        if (visitor.priority == LeadPriority.high)
+                          _line(Icons.star_outline, 'High priority'),
+                        if (visitor.followUp == FollowUpStatus.pending)
+                          _line(Icons.schedule_outlined, 'Follow-up pending'),
                         if (!wide) ...[
                           if (visitor.mobile.isNotEmpty)
                             _line(Icons.phone_outlined, visitor.mobile),

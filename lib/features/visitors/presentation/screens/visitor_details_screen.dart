@@ -196,6 +196,18 @@ class _Details extends StatelessWidget {
           ),
           const Divider(height: 1, color: AppTheme.line),
           _DetailRow(Icons.calendar_today_outlined, 'Added On', date),
+          const Divider(height: 1, color: AppTheme.line),
+          _DetailRow(
+            Icons.flag_outlined,
+            'Lead priority',
+            visitor.priority.label,
+          ),
+          const Divider(height: 1, color: AppTheme.line),
+          _DetailRow(
+            Icons.schedule_outlined,
+            'Follow-up status',
+            visitor.followUp.label,
+          ),
         ],
       ),
     );

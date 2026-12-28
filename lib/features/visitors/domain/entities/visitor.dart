@@ -12,6 +12,8 @@ class Visitor {
     required this.createdAt,
     this.updatedAt,
     this.createdBy,
+    this.priority = LeadPriority.normal,
+    this.followUp = FollowUpStatus.none,
     required this.card,
   });
 
@@ -26,7 +28,27 @@ class Visitor {
   // Preserve PostgreSQL's exact timestamp precision for optimistic locking.
   final String? updatedAt;
   final String? createdBy;
+  final LeadPriority priority;
+  final FollowUpStatus followUp;
   final VisitingCard card;
+}
+
+enum LeadPriority {
+  low('Low'),
+  normal('Normal'),
+  high('High');
+
+  const LeadPriority(this.label);
+  final String label;
+}
+
+enum FollowUpStatus {
+  none('No follow-up'),
+  pending('Pending'),
+  completed('Completed');
+
+  const FollowUpStatus(this.label);
+  final String label;
 }
 
 class VisitingCard {

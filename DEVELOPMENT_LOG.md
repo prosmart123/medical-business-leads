@@ -1,5 +1,13 @@
 # Development log
 
+## Exhibition dashboard and lead management
+
+- Added Home, Leads, Export, and Settings navigation. Home shows shared visitor totals, Dubai-time daily registrations, high-priority leads, and pending follow-ups with direct filter links.
+- Added persistent lead priority (low, normal, high) and follow-up status (none, pending, completed) to registration, editing, details, and lead filtering.
+- Added browser CSV download with spreadsheet-formula escaping and administrator-only shared exhibition settings.
+- Tested the additive migration locally and applied it to the live Supabase project with user approval. Verified the two new visitor columns, WHX Dubai 2027 setting, RLS enabled, and both settings policies.
+- Flutter analysis passed, all 17 tests passed, and the connected web release compiled successfully.
+
 ## Deployment preparation
 
 - User confirmed the live visitor registration, History, card preview, editing, permissions and mobile checks.
