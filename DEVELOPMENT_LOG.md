@@ -1,5 +1,12 @@
 # Development log
 
+## Cloudflare Pages production deployment
+
+- Created the free `medical-business-leads` Pages project and deployed the connected Flutter release to `https://medical-business-leads.pages.dev/`.
+- Cloudflare recorded the deployment as production on branch `main`. The browser loaded the employee sign-in screen at the stable HTTPS URL.
+- Confirmed that an anonymous request to the live Supabase visitors API returned HTTP 401 and no visitor rows.
+- Added static security response headers and documented the release command. The existing Supabase employee authorization, database, and private Storage remain in use.
+
 ## Exhibition dashboard and lead management
 
 - Added Home, Leads, Export, and Settings navigation. Home shows shared visitor totals, Dubai-time daily registrations, high-priority leads, and pending follow-ups with direct filter links.

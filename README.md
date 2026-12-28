@@ -138,6 +138,17 @@ After the migration succeeds, confirm the three RLS checks and private bucket. L
 
 ## GitHub and web release
 
+**Production app:** [https://medical-business-leads.pages.dev/](https://medical-business-leads.pages.dev/)
+
+The connected Flutter release is hosted on Cloudflare Pages using its free static hosting option. To publish a later release from this workspace, rebuild using the local Supabase configuration and upload to the existing production project:
+
+```powershell
+flutter build web --release --no-pub --dart-define-from-file=config/supabase.local.json
+npx wrangler pages deploy build/web --project-name medical-business-leads --branch main
+```
+
+The free Supabase backend can pause after a week of low activity. Before an exhibition, check that the project is active in Supabase and test employee sign-in and visitor-card access. Internet access is required during registration.
+
 Create a private GitHub repository named `medical-business-leads` and leave its initial files empty. Connect this local repository using its actual GitHub URL.
 
 ```powershell

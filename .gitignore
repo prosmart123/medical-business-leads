@@ -33,6 +33,7 @@ migrate_working_dir/
 /build/
 /coverage/
 /config/supabase.local.json
+/.wrangler/
 .env
 .env.*
 !.env.example
