@@ -78,8 +78,7 @@ class _VisitorDetailsScreenState extends ConsumerState<VisitorDetailsScreen> {
     }
   }
 
-  void _preview(BuildContext context, Visitor visitor) {
-    final card = visitor.card;
+  void _preview(BuildContext context, VisitingCard? card) {
     if (card == null) return;
     showDialog<void>(
       context: context,
@@ -163,7 +162,7 @@ class _VisitorDetailsScreenState extends ConsumerState<VisitorDetailsScreen> {
             ? const Surface(child: Text('This visitor could not be found.'))
             : _Details(
                 visitor: visitor,
-                onPreview: () => _preview(context, visitor),
+                onPreview: (card) => _preview(context, card),
               ),
       ),
     );
@@ -174,7 +173,7 @@ class _Details extends StatelessWidget {
   const _Details({required this.visitor, required this.onPreview});
 
   final Visitor visitor;
-  final VoidCallback onPreview;
+  final ValueChanged<VisitingCard?> onPreview;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +226,7 @@ class _Details extends StatelessWidget {
               child: Stack(
                 children: [
                   InkWell(
-                    onTap: onPreview,
+                    onTap: () => onPreview(visitor.card),
                     child: AspectRatio(
                       aspectRatio: 1.8,
                       child: Padding(
@@ -241,13 +240,29 @@ class _Details extends StatelessWidget {
                     right: 0,
                     child: IconButton.filled(
                       tooltip: 'View full-screen visiting card',
-                      onPressed: onPreview,
+                      onPressed: () => onPreview(visitor.card),
                       icon: const Icon(Icons.fullscreen),
                     ),
                   ),
                 ],
               ),
             ),
+          if (visitor.backCard != null) ...[
+            const SizedBox(height: 16),
+            const Text('Back of visiting card'),
+            InkWell(
+              onTap: () => onPreview(visitor.backCard),
+              child: AspectRatio(
+                aspectRatio: 1.8,
+                child: CardPhoto(visitor.backCard!),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => onPreview(visitor.backCard),
+              icon: const Icon(Icons.fullscreen),
+              label: const Text('View back full screen'),
+            ),
+          ],
         ],
       ),
     );

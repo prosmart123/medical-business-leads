@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/visitor.dart';
+import '../../data/ocr/card_reader.dart';
 import '../providers/visitor_provider.dart';
 
 class CardPhoto extends ConsumerWidget {
@@ -82,12 +83,14 @@ class VisitingCardPicker extends StatefulWidget {
     required this.onChanged,
     required this.onBusyChanged,
     required this.enabled,
+    this.label = 'Visiting Card (optional)',
   });
 
   final VisitingCard? initialCard;
   final ValueChanged<VisitingCard?> onChanged;
   final ValueChanged<bool> onBusyChanged;
   final bool enabled;
+  final String label;
 
   @override
   State<VisitingCardPicker> createState() => _VisitingCardPickerState();
@@ -143,7 +146,16 @@ class _VisitingCardPickerState extends State<VisitingCardPicker> {
         codec.dispose();
       }
       if (!mounted) return;
-      final card = VisitingCard.upload(bytes, mimeType!, const Uuid().v4());
+      final cropped = await cropCard(bytes);
+      if (!mounted) return;
+      final croppedType = lookupMimeType('', headerBytes: cropped);
+      final card = VisitingCard.upload(
+        cropped.length <= 10 * 1024 * 1024 ? cropped : bytes,
+        cropped.length <= 10 * 1024 * 1024
+            ? croppedType ?? mimeType!
+            : mimeType!,
+        const Uuid().v4(),
+      );
       field.didChange(card);
       widget.onChanged(card);
     } catch (_) {
@@ -252,14 +264,18 @@ class _VisitingCardPickerState extends State<VisitingCardPicker> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.credit_card_outlined, color: AppTheme.blue, size: 21),
-              SizedBox(width: 9),
+              const Icon(
+                Icons.credit_card_outlined,
+                color: AppTheme.blue,
+                size: 21,
+              ),
+              const SizedBox(width: 9),
               Flexible(
                 child: Text(
-                  'Visiting Card (optional)',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  widget.label,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),
             ],

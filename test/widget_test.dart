@@ -254,6 +254,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save Visitor'));
     await tester.tap(find.text('Save Visitor'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Possible duplicate visitor'), findsOneWidget);
+    await tester.tap(find.text('Save anyway'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leads'));
     await tester.pumpAndSettle();

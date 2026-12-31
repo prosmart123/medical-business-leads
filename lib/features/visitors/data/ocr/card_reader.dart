@@ -5,3 +5,5 @@ import 'card_reader_stub.dart'
     as platform;
 
 Future<String> readCardText(Uint8List bytes) => platform.readCardText(bytes);
+
+Future<Uint8List> cropCard(Uint8List bytes) => platform.cropCard(bytes);

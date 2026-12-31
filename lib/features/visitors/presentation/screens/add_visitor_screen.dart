@@ -5,8 +5,40 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_layout.dart';
 import '../../data/visitor_repository.dart';
+import '../../domain/duplicate_visitors.dart';
+import '../../domain/entities/visitor.dart';
 import '../providers/visitor_provider.dart';
 import '../widgets/visitor_form.dart';
+
+Future<bool> _confirmDuplicate(
+  BuildContext context,
+  Visitor visitor,
+  VisitorRepository repository,
+) async {
+  final matches = duplicateVisitors(visitor, await repository.list());
+  if (!context.mounted) return false;
+  if (matches.isEmpty) return true;
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Possible duplicate visitor'),
+          content: Text(
+            'A matching visitor already exists:\n${matches.take(5).map((v) => '${v.name} — ${v.organization}').join('\n')}\n\nDo you still want to save?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Review details'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Save anyway'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+}
 
 class AddVisitorScreen extends ConsumerStatefulWidget {
   const AddVisitorScreen({super.key});
@@ -38,7 +70,11 @@ class _AddVisitorScreenState extends ConsumerState<AddVisitorScreen> {
               key: ValueKey(_formVersion),
               onSave: (visitor) async {
                 try {
-                  await ref.read(visitorRepositoryProvider).save(visitor);
+                  final repository = ref.read(visitorRepositoryProvider);
+                  if (!await _confirmDuplicate(context, visitor, repository)) {
+                    return;
+                  }
+                  await repository.save(visitor);
                   if (!context.mounted) return;
                   ref.invalidate(visitorsProvider);
                   setState(() => _formVersion++);
@@ -103,6 +139,16 @@ class EditVisitorScreen extends ConsumerWidget {
                           listen: false,
                         );
                         try {
+                          final repository = ref.read(
+                            visitorRepositoryProvider,
+                          );
+                          if (!await _confirmDuplicate(
+                            context,
+                            updated,
+                            repository,
+                          )) {
+                            return;
+                          }
                           await ref
                               .read(visitorRepositoryProvider)
                               .save(updated, previous: visitor);

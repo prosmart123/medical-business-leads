@@ -69,6 +69,8 @@ The exhibition dashboard uses the additional [dashboard migration](supabase/migr
 
 Run the [optional visiting cards migration](supabase/migrations/20261228000200_optional_visiting_cards.sql) in the SQL Editor before deploying the manual-entry feature. It allows a null card path while retaining the existing checks for attached cards.
 
+Phase 1 adds optional front and back card photos, browser-side automatic cropping and OCR image enhancement, and duplicate alerts based on normalized mobile, email or name and organization. Run the [two-sided card migration](supabase/migrations/20261231000100_card_sides.sql) before deploying this version. Both images use the private visiting-cards bucket. Cropping requires a clear rectangular edge against a contrasting background; when uncertain, the original image is retained.
+
 The Home dashboard shows shared visitor totals, Dubai-time daily registrations, high-priority leads, and pending follow-ups. The Leads screen supports these filters alongside search and country filters. Export downloads contact details and lead status as CSV. Settings allows administrators to update the shared exhibition name.
 
 Run the [complete migration](supabase/migrations/20261215000100_employee_visitors.sql) once in a fresh project. It creates the shared visitor table, employee role allowlist, private card bucket, and access policies in one transaction. It creates no sample records or employee accounts.

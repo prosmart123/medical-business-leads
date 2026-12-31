@@ -34,6 +34,9 @@ class _VisitorFormState extends State<VisitorForm> {
       ? null
       : Country.parse(widget.visitor!.countryCode);
   late VisitingCard? _card = widget.visitor?.card;
+  late VisitingCard? _backCard = widget.visitor?.backCard;
+  String _frontText = '';
+  String _backText = '';
   late LeadPriority _priority = widget.visitor?.priority ?? LeadPriority.normal;
   late FollowUpStatus _followUp =
       widget.visitor?.followUp ?? FollowUpStatus.none;
@@ -46,8 +49,14 @@ class _VisitorFormState extends State<VisitorForm> {
   final _automaticValues = <TextEditingController, String>{};
   String? _automaticCountry;
 
-  Future<void> _cardChanged(VisitingCard? card) async {
-    _card = card;
+  Future<void> _cardChanged(VisitingCard? card, {bool back = false}) async {
+    if (back) {
+      _backCard = card;
+      _backText = '';
+    } else {
+      _card = card;
+      _frontText = '';
+    }
     if (widget.visitor != null) return;
     final version = ++_scanVersion;
     final bytes = card?.bytes;
@@ -61,9 +70,18 @@ class _VisitorFormState extends State<VisitorForm> {
       _scanning = bytes != null;
       _scanMessage = null;
     });
-    if (bytes == null) return;
+    if (bytes == null && _frontText.isEmpty && _backText.isEmpty) return;
     try {
-      final details = CardDetails.parse(await readCardText(bytes));
+      if (bytes != null) {
+        final text = await readCardText(bytes);
+        if (!mounted || version != _scanVersion) return;
+        if (back) {
+          _backText = text;
+        } else {
+          _frontText = text;
+        }
+      }
+      final details = CardDetails.parse([_frontText, _backText].join('\n'));
       if (!mounted || version != _scanVersion) return;
       setState(() {
         final values = {
@@ -156,6 +174,7 @@ class _VisitorFormState extends State<VisitorForm> {
           priority: _priority,
           followUp: _followUp,
           card: _card,
+          backCard: _backCard,
         ),
       );
     } finally {
@@ -290,9 +309,21 @@ class _VisitorFormState extends State<VisitorForm> {
     );
     final card = VisitingCardPicker(
       initialCard: widget.visitor?.card,
-      enabled: !_saving && !_scanning,
-      onChanged: _cardChanged,
+      label: 'Front of visiting card (optional)',
+      enabled: !_saving && !_scanning && !_picking,
+      onChanged: (value) => _cardChanged(value),
       onBusyChanged: (busy) => setState(() => _picking = busy),
+    );
+    final backCard = VisitingCardPicker(
+      initialCard: widget.visitor?.backCard,
+      label: 'Back of visiting card (optional)',
+      enabled: !_saving && !_scanning && !_picking,
+      onChanged: (value) => _cardChanged(value, back: true),
+      onBusyChanged: (busy) => setState(() => _picking = busy),
+    );
+    final cardSides = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [card, const SizedBox(height: 16), backCard],
     );
     final scanPanel = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -306,7 +337,7 @@ class _VisitorFormState extends State<VisitorForm> {
           'Scan a card to fill details automatically, or enter details manually.',
         ),
         const SizedBox(height: 12),
-        card,
+        cardSides,
         if (_scanning) ...[
           const SizedBox(height: 12),
           const LinearProgressIndicator(),
@@ -357,13 +388,13 @@ class _VisitorFormState extends State<VisitorForm> {
               children: [
                 Expanded(flex: 6, child: information),
                 const SizedBox(width: 24),
-                Expanded(flex: 5, child: card),
+                Expanded(flex: 5, child: cardSides),
               ],
             )
           else ...[
             information,
             const SizedBox(height: 20),
-            card,
+            cardSides,
           ],
           const SizedBox(height: 20),
           Align(

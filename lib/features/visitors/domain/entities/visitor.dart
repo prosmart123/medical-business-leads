@@ -15,6 +15,7 @@ class Visitor {
     this.priority = LeadPriority.normal,
     this.followUp = FollowUpStatus.none,
     required this.card,
+    this.backCard,
   });
 
   final String id;
@@ -31,6 +32,7 @@ class Visitor {
   final LeadPriority priority;
   final FollowUpStatus followUp;
   final VisitingCard? card;
+  final VisitingCard? backCard;
 }
 
 enum LeadPriority {
