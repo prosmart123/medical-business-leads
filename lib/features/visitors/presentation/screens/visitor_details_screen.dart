@@ -34,9 +34,7 @@ class _VisitorDetailsScreenState extends ConsumerState<VisitorDetailsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete visitor?'),
-        content: Text(
-          'Remove ${visitor.name} and their visiting card from History?',
-        ),
+        content: Text('Remove ${visitor.name} from History?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -81,6 +79,8 @@ class _VisitorDetailsScreenState extends ConsumerState<VisitorDetailsScreen> {
   }
 
   void _preview(BuildContext context, Visitor visitor) {
+    final card = visitor.card;
+    if (card == null) return;
     showDialog<void>(
       context: context,
       builder: (context) => Dialog.fullscreen(
@@ -106,7 +106,7 @@ class _VisitorDetailsScreenState extends ConsumerState<VisitorDetailsScreen> {
                   padding: const EdgeInsets.all(16),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 960),
-                    child: CardPhoto(visitor.card),
+                    child: CardPhoto(card),
                   ),
                 ),
               ),
@@ -217,34 +217,37 @@ class _Details extends StatelessWidget {
         children: [
           Text('Visiting Card', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
-          Material(
-            color: AppTheme.background,
-            borderRadius: AppTheme.radius,
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                InkWell(
-                  onTap: onPreview,
-                  child: AspectRatio(
-                    aspectRatio: 1.8,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: CardPhoto(visitor.card),
+          if (visitor.card == null)
+            const Text('No visiting card attached.')
+          else
+            Material(
+              color: AppTheme.background,
+              borderRadius: AppTheme.radius,
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  InkWell(
+                    onTap: onPreview,
+                    child: AspectRatio(
+                      aspectRatio: 1.8,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: CardPhoto(visitor.card!),
+                      ),
                     ),
                   ),
-                ),
-                Positioned(
-                  top: 0,
-                  right: 0,
-                  child: IconButton.filled(
-                    tooltip: 'View full-screen visiting card',
-                    onPressed: onPreview,
-                    icon: const Icon(Icons.fullscreen),
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: IconButton.filled(
+                      tooltip: 'View full-screen visiting card',
+                      onPressed: onPreview,
+                      icon: const Icon(Icons.fullscreen),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

@@ -155,7 +155,7 @@ class _VisitorFormState extends State<VisitorForm> {
           updatedAt: previous?.updatedAt,
           priority: _priority,
           followUp: _followUp,
-          card: _card!,
+          card: _card,
         ),
       );
     } finally {
@@ -303,7 +303,7 @@ class _VisitorFormState extends State<VisitorForm> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Take a photo or upload a clear card image to fill visitor details automatically.',
+          'Scan a card to fill details automatically, or enter details manually.',
         ),
         const SizedBox(height: 12),
         card,

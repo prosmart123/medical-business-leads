@@ -68,9 +68,10 @@ class SupabaseVisitorRepository implements VisitorRepository {
   @override
   Future<void> save(Visitor visitor, {Visitor? previous}) async {
     final card = visitor.card;
-    final bytes = card.bytes;
-    final path =
-        card.storagePath ?? '$_employeeId/${visitor.id}/${card.uploadId}';
+    final bytes = card?.bytes;
+    final path = card == null
+        ? null
+        : card.storagePath ?? '$_employeeId/${visitor.id}/${card.uploadId}';
     final values = {
       'name': visitor.name,
       'organization': visitor.organization,
@@ -84,7 +85,7 @@ class SupabaseVisitorRepository implements VisitorRepository {
     };
     try {
       if (bytes != null) {
-        await _uploadCard(path, bytes, card.mimeType!);
+        await _uploadCard(path!, bytes, card!.mimeType!);
       }
       if (previous == null) {
         await _client.from('visitors').insert({'id': visitor.id, ...values});
@@ -107,11 +108,11 @@ class SupabaseVisitorRepository implements VisitorRepository {
         // The database may still be unreachable. Storage RLS protects linked cards.
       }
       if (saved == null || !_matches(saved, visitor, path)) {
-        if (bytes != null) await _removeUnlinkedCard(path);
+        if (bytes != null) await _removeUnlinkedCard(path!);
         rethrow;
       }
     }
-    final priorPath = previous?.card.storagePath;
+    final priorPath = previous?.card?.storagePath;
     if (priorPath != null && priorPath != path) {
       await _removeUnlinkedCard(priorPath);
     }
@@ -133,7 +134,8 @@ class SupabaseVisitorRepository implements VisitorRepository {
     } catch (_) {
       if (await find(visitor.id) != null) rethrow;
     }
-    await _removeUnlinkedCard(visitor.card.storagePath!);
+    final path = visitor.card?.storagePath;
+    if (path != null) await _removeUnlinkedCard(path);
   }
 
   @override
@@ -217,7 +219,7 @@ class SupabaseVisitorRepository implements VisitorRepository {
     }
   }
 
-  bool _matches(Visitor saved, Visitor input, String path) =>
+  bool _matches(Visitor saved, Visitor input, String? path) =>
       saved.name == input.name &&
       saved.organization == input.organization &&
       saved.designation == input.designation &&
@@ -226,7 +228,7 @@ class SupabaseVisitorRepository implements VisitorRepository {
       saved.countryCode == input.countryCode &&
       saved.priority == input.priority &&
       saved.followUp == input.followUp &&
-      saved.card.storagePath == path;
+      saved.card?.storagePath == path;
 
   Visitor _fromRow(Map<String, dynamic> row) => Visitor(
     id: row['id'] as String,
@@ -245,6 +247,8 @@ class SupabaseVisitorRepository implements VisitorRepository {
     followUp: FollowUpStatus.values.byName(
       row['follow_up_status'] as String? ?? 'none',
     ),
-    card: VisitingCard.stored(row['visiting_card_path'] as String),
+    card: row['visiting_card_path'] == null
+        ? null
+        : VisitingCard.stored(row['visiting_card_path'] as String),
   );
 }

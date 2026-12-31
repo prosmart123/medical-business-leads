@@ -6,10 +6,64 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medical_business_leads/features/authentication/employee_app.dart';
 import 'package:medical_business_leads/features/visitors/data/supabase_visitor_repository.dart';
+import 'package:medical_business_leads/features/visitors/domain/entities/visitor.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yet_another_json_isolate/yet_another_json_isolate.dart';
 
 void main() {
+  test('Manual visitor round trips without accessing card storage', () async {
+    const employeeId = '11111111-1111-4111-8111-111111111111';
+    const visitorId = '22222222-2222-4222-8222-222222222222';
+    final visitor = Visitor(
+      id: visitorId,
+      name: 'Manual Visitor',
+      organization: 'Example Hospital',
+      designation: 'Manager',
+      mobile: '+919876543210',
+      email: 'visitor@example.test',
+      countryCode: 'IN',
+      createdAt: DateTime.utc(2026, 12, 28),
+      card: null,
+    );
+    Map<String, dynamic>? saved;
+    final client = SupabaseClient(
+      'https://example.test',
+      'sb_publishable_test',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+      isolate: _InlineJson(),
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/rest/v1/visitors');
+        if (request.method == 'POST') {
+          saved = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(saved!.containsKey('visiting_card_path'), isTrue);
+          expect(saved!['visiting_card_path'], isNull);
+          return http.Response('', 201, request: request);
+        }
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              ...saved!,
+              'created_at': visitor.createdAt.toIso8601String(),
+              'updated_at': visitor.createdAt.toIso8601String(),
+              'created_by': employeeId,
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: request,
+          );
+        }
+        throw StateError('Unexpected request');
+      }),
+    );
+    addTearDown(client.dispose);
+    final repository = SupabaseVisitorRepository(client, employeeId);
+    await repository.save(visitor);
+    final retrieved = await repository.find(visitorId);
+    expect(retrieved?.card, isNull);
+    expect(retrieved?.email, visitor.email);
+    expect(retrieved?.mobile, visitor.mobile);
+  });
+
   for (final directStatus in [200, 404]) {
     test(
       'Private visiting card download (direct status $directStatus)',

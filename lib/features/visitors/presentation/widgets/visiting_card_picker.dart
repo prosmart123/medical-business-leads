@@ -164,7 +164,6 @@ class _VisitingCardPickerState extends State<VisitingCardPicker> {
   @override
   Widget build(BuildContext context) => FormField<VisitingCard>(
     initialValue: widget.initialCard,
-    validator: (value) => value == null ? 'Add a visiting card image.' : null,
     builder: (field) {
       final enabled = widget.enabled && !_busy;
       final card = field.value;
@@ -259,7 +258,7 @@ class _VisitingCardPickerState extends State<VisitingCardPicker> {
               SizedBox(width: 9),
               Flexible(
                 child: Text(
-                  'Visiting Card *',
+                  'Visiting Card (optional)',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),

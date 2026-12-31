@@ -30,7 +30,7 @@ class Visitor {
   final String? createdBy;
   final LeadPriority priority;
   final FollowUpStatus followUp;
-  final VisitingCard card;
+  final VisitingCard? card;
 }
 
 enum LeadPriority {

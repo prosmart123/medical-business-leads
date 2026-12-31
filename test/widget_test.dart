@@ -7,6 +7,7 @@ import 'package:medical_business_leads/features/dashboard/data/visitor_csv.dart'
 import 'package:medical_business_leads/features/visitors/data/demo_visitors.dart';
 import 'package:medical_business_leads/features/visitors/domain/entities/visitor.dart';
 import 'package:medical_business_leads/features/visitors/presentation/providers/visitor_provider.dart';
+import 'package:medical_business_leads/features/visitors/presentation/widgets/country_selector.dart';
 
 void main() {
   test('CSV escapes spreadsheet formulas and exports lead status', () {
@@ -216,7 +217,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This field is required.'), findsNWidgets(2));
     expect(find.text('Select a country.'), findsOneWidget);
-    expect(find.text('Add a visiting card image.'), findsOneWidget);
+    expect(find.text('Add a visiting card image.'), findsNothing);
     await tester.enterText(find.byType(TextFormField).first, 'Visitor draft');
     await tester.tap(find.text('Leads'));
     await tester.pumpAndSettle();
@@ -225,5 +226,41 @@ void main() {
     await tester.tap(find.text('Add New Visitor'));
     await tester.pumpAndSettle();
     expect(find.text('Visitor draft'), findsOneWidget);
+  });
+
+  testWidgets('Save and view a manually registered visitor without a card', (
+    tester,
+  ) async {
+    await openApp(tester, const Size(1000, 900));
+    await tester.tap(find.text('Add New Visitor'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'Manual Visitor');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Example Hospital',
+    );
+    await tester.enterText(find.byType(TextFormField).at(2), 'Manager');
+    await tester.enterText(find.byType(TextFormField).at(3), '+919876543210');
+    await tester.enterText(
+      find.byType(TextFormField).at(4),
+      'visitor@example.test',
+    );
+    await tester.ensureVisible(find.byType(CountrySelector));
+    await tester.tap(find.byType(CountrySelector));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'India');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('India').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save Visitor'));
+    await tester.tap(find.text('Save Visitor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leads'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manual Visitor'));
+    await tester.pumpAndSettle();
+    expect(find.text('No visiting card attached.'), findsOneWidget);
+    expect(find.text('visitor@example.test'), findsOneWidget);
+    expect(find.byTooltip('View full-screen visiting card'), findsNothing);
   });
 }

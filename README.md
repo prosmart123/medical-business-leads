@@ -30,7 +30,7 @@ The release site is generated in `build/web`. Serve that folder with an HTTP ser
 
 ## Using the preview
 
-- **Add Visitor** collects name, organization, designation, international phone, email, country and a card photo. Name, organization, country and card photo are required. Enter a phone number with its leading `+` and country code if you provide one. Click Camera or Gallery / Upload again to replace a card.
+- **Add Visitor** collects name, organization, designation, international phone, email, country and an optional card photo. Name, organization and country are required. Enter a phone number with its leading `+` and country code if you provide one. Click Camera or Gallery / Upload again to replace a card.
 - **History** shows the total count, newest records first. Search by name, organization or phone digits, and combine a country filter with an inclusive date range.
 - **Visitor Details** shows the original registration timestamp, contact fields and a zoomable card image. Use the header actions to edit or delete a record.
 
@@ -66,6 +66,8 @@ The form owns its controllers and draft. Its Add and Edit callers handle submiss
 ## Set up shared Supabase data
 
 The exhibition dashboard uses the additional [dashboard migration](supabase/migrations/20261228000100_exhibition_dashboard.sql). Run it once if setting up a new project after the initial migration. It adds priority and follow-up status to existing visitors and an administrator-editable exhibition name.
+
+Run the [optional visiting cards migration](supabase/migrations/20261228000200_optional_visiting_cards.sql) in the SQL Editor before deploying the manual-entry feature. It allows a null card path while retaining the existing checks for attached cards.
 
 The Home dashboard shows shared visitor totals, Dubai-time daily registrations, high-priority leads, and pending follow-ups. The Leads screen supports these filters alongside search and country filters. Export downloads contact details and lead status as CSV. Settings allows administrators to update the shared exhibition name.
 
